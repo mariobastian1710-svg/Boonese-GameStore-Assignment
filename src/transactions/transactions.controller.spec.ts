@@ -1,71 +1,96 @@
 import { Test, TestingModule } from '@nestjs/testing'
 import { INestApplication } from '@nestjs/common'
-import { AppModule } from '../app.module'
 import { SqliteService } from 'src/database/sqlite.service'
 import { UsersService } from 'src/users/users.service'
 import { GamesService } from 'src/games/games.service'
 import { GameKeyService } from 'src/game-key/game-key.service'
 import { TransactionsService } from './transactions.service'
+import request from 'supertest'
 
 describe('POST /transactions/purchase', () => {
-    let userID: number
-    let gameID: number
-    let keyID: number
-    let keyCode: string
-    let app: INestApplication
-    let sqliteService: SqliteService
+    // let userID: number;
+    // let gameID: number;
+    const userID = 2;
+    const gameID = 8;
+    let keyID: number;
+    let keyCode: string;
+    let keyStatus: 'AVAILABLE' | 'SOLD';
+    let app: INestApplication;
+    let sqliteService: SqliteService;
 
     const mockService = {
         get: jest.fn(),
         run: jest.fn(),
         exec: jest.fn()
-    }
+    };
 
-    // or beforeAll()?
     beforeEach(async() => {
-        mockService.get.mockReset()
-        mockService.run.mockReset()
-        mockService.exec.mockReset()
+        keyStatus = 'AVAILABLE'
+
+        mockService.get.mockReset();
+        mockService.run.mockReset();
+        mockService.exec.mockReset();
+        
+        mockService.get.mockImplementation(
+            async () => {
+
+            }
+        )
 
         const module: TestingModule = await Test.createTestingModule({
-            // imports: [AppModule], // or imports:?
             providers: [
                 TransactionsService,
                 UsersService,
                 GamesService,
-                GameKeyService
+                GameKeyService,
+                { provide: SqliteService, useValue: mockService }
             ]
-        }).compile()
+        }).compile();
 
-        app = module.createNestApplication()
-        // idk what the others from here on are
-        await app.init()
-        sqliteService = module.get(SqliteService)
-        const user = await sqliteService.get("SELECT id FROM users WHERE role = 'USER' LIMIT 1")
-        userID = user.id
-    })
+        app = module.createNestApplication();
+        await app.init();
+    });
 
-    // or afterAll()?
     afterEach(async() => {
-        app.close()
-    })
+        await app.close();
+    });
 
     // test case 1: valid purchase workflow
     describe('valid purchase request', () => {
-        it('returns status code 201 and updates corresponding key to SOLD', async () => {
+        it('returns status 201, assigned keyCode, and updates corresponding key to SOLD', async () => {
+            mockService.get
+                .mockResolvedValueOnce({
+                    id: userID, role: 'USER'
+                });
+            
             const response = await request(app.getHttpServer()).post('/transactions/purchase').send({
                 userID, gameID
-            })
+            });
 
-            expect(response).toBe('201')
-            expect(keyStatus)
-        })
-    })
+            expect(response.status).toBe(201);
+            expect(response.body).toEqual({
+                key: keyCode
+            })
+            expect(keyStatus).toBe('SOLD');
+            // expect(mockService.run).toHaveBeenCalledWith();
+        });
+    });
 
     // test case 2: out of stock validation (consider: deplete all available keys first)
     describe('invalid purchase request', () => {
         it('returns status code 400 and does not create new record in transactions table', async () => {
+            const response = await request(app.getHttpServer()).post('/transactions/purchase').send({
+                userID, gameID
+            })
 
+            expect(response.status).toBe(400)
+        })
+    })
+
+    // test case 3: game not found (or game does not exist)
+    describe('nonexistent game', () => {
+        it('catches missing record and returns status code 404', async () => {
+            
         })
     })
 })

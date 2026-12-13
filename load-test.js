@@ -5,9 +5,9 @@ export const options = {
   vus: 10,
   duration: '30s',
   stages: [
-    {duration: "15s", target: 0-50},
+    {duration: "15s", target: 50},
     {duration: "30s", target: 50},
-    {duration: "15s", target: 50-0},
+    {duration: "15s", target: 0},
   ],
   thresholds: {
     http_req_duration: ['p(95) < 250'],
@@ -16,8 +16,7 @@ export const options = {
 };
 
 export default function() {
-  // default, change to answer later
-  let res = http.get('https://quickpizza.grafana.com');
+  let res = http.get('http://localhost:3030/games');
   check(res, { "status is 200": (res) => res.status === 200 });
-  sleep(1);
+  sleep(0.5);
 }
