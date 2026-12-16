@@ -15,12 +15,13 @@ const users_module_1 = require("./users/users.module");
 const games_module_1 = require("./games/games.module");
 const game_key_module_1 = require("./game-key/game-key.module");
 const transactions_module_1 = require("./transactions/transactions.module");
+const nestjs_prometheus_1 = require("@willsoto/nestjs-prometheus");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
-        imports: [database_module_1.DatabaseModule, users_module_1.UsersModule, games_module_1.GamesModule, game_key_module_1.GameKeyModule, transactions_module_1.TransactionsModule],
+        imports: [database_module_1.DatabaseModule, users_module_1.UsersModule, games_module_1.GamesModule, game_key_module_1.GameKeyModule, transactions_module_1.TransactionsModule, nestjs_prometheus_1.PrometheusModule.register()],
         controllers: [app_controller_1.AppController],
         providers: [app_service_1.AppService],
     })
